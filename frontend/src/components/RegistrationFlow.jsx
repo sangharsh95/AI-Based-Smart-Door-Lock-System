@@ -1,6 +1,7 @@
 ﻿import React, { useState } from 'react';
 import * as faceapi from 'face-api.js';
 import axios from 'axios';
+import { API_URL } from '../config';
 
 const angles = [
   { name: "Front", msg: "Look STRAIGHT at the camera" },
@@ -69,7 +70,7 @@ export default function RegistrationFlow({ videoRef, onCancel }) {
         return;
       }
 
-      await axios.post('http://localhost:5000/api/users/register', {
+      await axios.post(`${API_URL}/api/users/register`, {
         ...formData,
         embeddings: masterEmbedding || [],
         images_json: JSON.stringify(capturedBlobs),

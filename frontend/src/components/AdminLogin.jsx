@@ -1,5 +1,6 @@
 ﻿import React, { useState } from 'react';
 import axios from 'axios';
+import { API_URL } from '../config';
 
 export default function AdminLogin({ onLogin }) {
   const [username, setUsername] = useState('');
@@ -9,10 +10,10 @@ export default function AdminLogin({ onLogin }) {
   const handleLogin = async (e) => {
     e.preventDefault();
     try {
-      const res = await axios.post('http://localhost:5000/api/admin/login', { username, password });
+      const res = await axios.post(`${API_URL}/api/admin/login`, { username, password });
       localStorage.setItem('adminToken', res.data.token);
       onLogin(res.data.token);
-    } catch (err) {
+    } catch {
       setError('Invalid username or password');
     }
   };

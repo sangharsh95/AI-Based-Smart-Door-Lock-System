@@ -1,6 +1,7 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as faceapi from 'face-api.js';
 import axios from 'axios';
+import { API_URL } from '../config';
 import RegistrationFlow from './RegistrationFlow';
 
 export default function CameraScanner() {
@@ -10,6 +11,8 @@ export default function CameraScanner() {
   const [mode, setMode] = useState('scan');
   const [showOtp, setShowOtp] = useState(false);
   const [otpInput, setOtpInput] = useState("");
+  const [panicUIMode, setPanicUIMode] = useState(false); // separate state for UI rendering
+  const [liveEmotion, setLiveEmotion] = useState({ label: 'scanning', score: 0, faces: 0 });
   
   const isProcessing = useRef(false);
   const modeRef = useRef('scan');
@@ -33,6 +36,7 @@ export default function CameraScanner() {
     confidence: 0,
     eyesClosedOnce: false,
     panicMode: false,
+    emotionScores: null,
     waitingForOtp: false
   });
 
@@ -90,6 +94,20 @@ export default function CameraScanner() {
     return (p2_p6 + p3_p5) / (2.0 * p1_p4);
   };
 
+  const captureSnapshot = (video) => {
+    try {
+      if (!video || video.videoWidth === 0) return null;
+      const canvas = document.createElement('canvas');
+      canvas.width = 320;
+      canvas.height = Math.round((video.videoHeight / video.videoWidth) * 320) || 240;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', 0.65);
+    } catch {
+      return null;
+    }
+  };
+
   const handleVideoPlay = () => {
     if (intervalRef.current) clearInterval(intervalRef.current);
 
@@ -102,16 +120,82 @@ export default function CameraScanner() {
       isProcessing.current = true;
 
       try {
+        // --- STEP 1: Detect ALL faces to check for multi-face intrusion ---
+        const allDetections = await faceapi.detectAllFaces(video)
+          .withFaceLandmarks()
+          .withFaceExpressions();
+
+        const faceCount = allDetections.length;
+
+        // THREAT: Multiple faces → deny immediately, lock door, alert admin
+        if (faceCount > 1) {
+          clearInterval(intervalRef.current);
+          const snapshot = captureSnapshot(video);
+          setBorderColor('border-red-500');
+          setStatus(`⚠️ MULTIPLE FACES DETECTED\nAccess Denied — Security Alert`);
+          speak('Multiple faces detected. Access denied. Security alert triggered.');
+          try {
+            await axios.post(`${API_URL}/api/verify/threat`, {
+              threat_type: 'MULTIPLE_FACES',
+              face_count: faceCount,
+              snapshot
+            });
+          } catch (e) { console.error('Threat log failed', e); }
+          setTimeout(() => fullReset(), 4000);
+          return;
+        }
+
+        if (faceCount === 0) {
+          setLiveEmotion({ label: 'no face', score: 0, faces: 0 });
+          if (sessionRef.current.active && !sessionRef.current.waitingForOtp) {
+            setStatus('Face lost. Please stay in frame.');
+            sessionRef.current.active = false;
+            sessionRef.current.eyesClosedOnce = false;
+            setBorderColor('border-white/50');
+          }
+          isProcessing.current = false;
+          return;
+        }
+
+        // --- STEP 2: Single face — check expressions for aggression/coercion ---
+        const expr = allDetections[0].expressions;
+        const topEntry = Object.entries(expr).sort((a, b) => b[1] - a[1])[0];
+        setLiveEmotion({ label: topEntry[0], score: Math.round(topEntry[1] * 100), faces: faceCount });
+
+        const isAggressive = expr.angry > 0.40 || expr.disgusted > 0.45;
+        const isCoerced = expr.fearful > 0.38;
+
+        // THREAT: Aggressive expression → deny, lock door, alert admin
+        if (isAggressive) {
+          clearInterval(intervalRef.current);
+          const snapshot = captureSnapshot(video);
+          setBorderColor('border-red-500');
+          setStatus(`⚠️ AGGRESSIVE BEHAVIOR DETECTED\nAccess Denied`);
+          speak('Access denied. Unusual behavior detected.');
+          try {
+            await axios.post(`${API_URL}/api/verify/threat`, {
+              threat_type: 'AGGRESSIVE_EXPRESSION',
+              emotion_scores: { angry: expr.angry, disgusted: expr.disgusted },
+              snapshot
+            });
+          } catch (e) { console.error('Threat log failed', e); }
+          setTimeout(() => fullReset(), 4000);
+          return;
+        }
+
+        // Coercion (fearful) → flag panic, will unlock silently later
+        if (isCoerced && !sessionRef.current.panicMode) {
+          sessionRef.current.panicMode = true;
+          setPanicUIMode(true);
+          sessionRef.current.emotionScores = { fearful: expr.fearful, angry: expr.angry };
+        }
+
+        // --- STEP 3: Get face descriptor for identity (single face only) ---
         const detection = await faceapi.detectSingleFace(video)
           .withFaceLandmarks()
-          .withFaceExpressions()
           .withFaceDescriptor();
-        
-        if (detection) {
-          if (detection.expressions.fearful > 0.6 || detection.expressions.angry > 0.6) {
-            sessionRef.current.panicMode = true;
-          }
 
+        if (detection) {
           if (sessionRef.current.active && !sessionRef.current.waitingForOtp) {
             const landmarks = detection.landmarks.positions;
             const leftEye = landmarks.slice(36, 42);
@@ -126,12 +210,15 @@ export default function CameraScanner() {
               setStatus(`Eyes Closed! Now open them...`);
             } else if (avgEAR >= 0.27 && sessionRef.current.eyesClosedOnce) {
               clearInterval(intervalRef.current);
-              
+
               if (sessionRef.current.panicMode) {
-                await axios.post('http://localhost:5000/api/verify/unlock', {
+                // Coercion panic: unlock silently, server logs panic alarm + snapshot
+                const snapshot = captureSnapshot(video);
+                await axios.post(`${API_URL}/api/verify/unlock`, {
                   user_id: sessionRef.current.user_id,
                   confidence: sessionRef.current.confidence,
-                  panic: true
+                  emotion_scores: sessionRef.current.emotionScores,
+                  snapshot
                 });
                 setBorderColor('border-green-500');
                 setStatus(`ACCESS GRANTED\n(System secretly alarmed)`);
@@ -140,10 +227,9 @@ export default function CameraScanner() {
                 return;
               }
 
-              await axios.post('http://localhost:5000/api/verify/init-otp', {
+              await axios.post(`${API_URL}/api/verify/init-otp`, {
                 user_id: sessionRef.current.user_id
               });
-              
               sessionRef.current.waitingForOtp = true;
               setShowOtp(true);
               setStatus(`OTP sent to registered email/phone.`);
@@ -159,7 +245,7 @@ export default function CameraScanner() {
 
           if (!sessionRef.current.active) {
             const descriptor = Array.from(detection.descriptor);
-            const response = await axios.post('http://localhost:5000/api/verify', {
+            const response = await axios.post(`${API_URL}/api/verify`, {
               embedding: descriptor
             });
             
@@ -176,9 +262,11 @@ export default function CameraScanner() {
                 confidence: result.confidence,
                 eyesClosedOnce: false,
                 panicMode: sessionRef.current.panicMode,
+                emotionScores: sessionRef.current.emotionScores,
                 waitingForOtp: false
               };
             } else if (result.access.includes("Denied")) {
+              clearInterval(intervalRef.current);
               setBorderColor('border-red-500');
               if (result.access === "Denied - Unknown") {
                 setStatus("Face not recognized.");
@@ -187,23 +275,18 @@ export default function CameraScanner() {
               } else if (result.access === "Denied - Unapproved") {
                 setStatus(`Hi ${result.user_name}, please wait until approval.`);
                 speak(`Hello ${result.user_name}, your account is pending admin approval.`);
-                setTimeout(() => fullReset(), 3000);
+                setTimeout(() => fullReset(), 4500);
               } else if (result.access === "Denied - Expired") {
                 setStatus(`SESSION EXPIRED: ${result.user_name}`);
                 speak('Access denied. Your schedule has expired.');
-                setTimeout(() => fullReset(), 3000);
+                setTimeout(() => fullReset(), 4500);
               } else {
                 setStatus(result.access);
-                setTimeout(() => fullReset(), 3000);
+                speak(`Access denied. ${result.access}`);
+                setTimeout(() => fullReset(), 4500);
               }
+              return;
             }
-          }
-        } else {
-          if (sessionRef.current.active && !sessionRef.current.waitingForOtp) {
-            setStatus("Face lost. Please stay in frame.");
-            sessionRef.current.active = false;
-            sessionRef.current.eyesClosedOnce = false;
-            setBorderColor('border-white/50');
           }
         }
         isProcessing.current = false;
@@ -216,10 +299,12 @@ export default function CameraScanner() {
 
   const handleOtpSubmit = async () => {
     try {
-      const res = await axios.post('http://localhost:5000/api/verify/unlock', {
+      const res = await axios.post(`${API_URL}/api/verify/unlock`, {
         user_id: sessionRef.current.user_id,
         confidence: sessionRef.current.confidence,
-        otp: otpInput
+        otp: otpInput,
+        emotion_scores: sessionRef.current.emotionScores,  // server re-checks emotions at OTP stage too
+        snapshot: captureSnapshot(videoRef.current)
       });
 
       if (res.data.success) {
@@ -232,7 +317,7 @@ export default function CameraScanner() {
         alert(res.data.error);
         speak('Invalid authentication code.');
       }
-    } catch (e) {
+    } catch {
       alert("Verification failed.");
     }
   };
@@ -242,7 +327,8 @@ export default function CameraScanner() {
     setOtpInput("");
     setBorderColor('border-white/50');
     setStatus('Scanning for faces...\n(Please remove masks or sunglasses)');
-    sessionRef.current = { active: false, panicMode: false, waitingForOtp: false };
+    sessionRef.current = { active: false, panicMode: false, emotionScores: null, waitingForOtp: false };
+    setPanicUIMode(false);
     isProcessing.current = false;
     handleVideoPlay();
   };
@@ -263,11 +349,17 @@ export default function CameraScanner() {
           muted 
           className="absolute top-1/2 left-1/2 min-w-full min-h-full w-auto h-auto -translate-x-1/2 -translate-y-1/2 object-cover transform scale-x-[-1]" 
         />
-        {sessionRef.current.panicMode && !showOtp && (
+        {panicUIMode && !showOtp && (
           <div className="absolute top-2 left-1/2 -translate-x-1/2 bg-red-600 text-white text-[10px] px-2 py-1 rounded font-bold animate-pulse">
             THREAT DETECTED
           </div>
         )}
+      </div>
+
+      <div className="mt-4 px-3 py-1.5 rounded-full bg-slate-800/80 border border-slate-700 text-xs font-mono text-slate-300 flex items-center gap-3">
+        <span>Faces: <strong className="text-white">{liveEmotion.faces}</strong></span>
+        <span className="text-slate-600">|</span>
+        <span>Emotion AI: <strong className="text-cyan-400 uppercase">{liveEmotion.label}</strong> ({liveEmotion.score}%)</span>
       </div>
 
       {showOtp && (

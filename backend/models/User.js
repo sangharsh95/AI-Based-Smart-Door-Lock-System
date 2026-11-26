@@ -1,4 +1,4 @@
-﻿const mongoose = require('mongoose');
+const mongoose = require('mongoose');
 
 const userSchema = new mongoose.Schema({
   name: String,
@@ -22,9 +22,11 @@ const userSchema = new mongoose.Schema({
   allowed_start_time: { type: String, default: '00:00' }, // HH:mm
   allowed_end_time: { type: String, default: '23:59' },   // HH:mm
 
-  // 2FA Security
-  current_otp: { type: String, default: null },
-  otp_expires_at: { type: Date, default: null }
+  // 2FA Security — OTP is stored as a bcrypt hash, never plaintext
+  current_otp: { type: String, default: null },      // bcrypt hash of OTP
+  otp_expires_at: { type: Date, default: null },
+  otp_attempts: { type: Number, default: 0 },        // failed attempt counter
+  otp_locked_until: { type: Date, default: null }    // lockout expiry timestamp
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);
