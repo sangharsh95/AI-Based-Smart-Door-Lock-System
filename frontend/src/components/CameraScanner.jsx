@@ -161,19 +161,34 @@ export default function CameraScanner() {
         const topEntry = Object.entries(expr).sort((a, b) => b[1] - a[1])[0];
         setLiveEmotion({ label: topEntry[0], score: Math.round(topEntry[1] * 100), faces: faceCount });
 
-        const isAggressive = expr.angry > 0.40 || expr.disgusted > 0.45;
+        const combinedThreat = expr.angry + expr.disgusted + expr.sad + expr.surprised;
         const isCoerced = expr.fearful > 0.38;
+        const isThreatExpression =
+          !isCoerced && (
+            expr.angry > 0.35 ||
+            expr.disgusted > 0.35 ||
+            expr.sad > 0.40 ||
+            expr.surprised > 0.45 ||
+            combinedThreat > 0.55
+          );
 
-        if (isAggressive) {
+        if (isThreatExpression) {
           clearInterval(intervalRef.current);
           const snapshot = captureSnapshot(video);
+          const detectedLabel = topEntry[0] === 'surprised' ? 'CONFUSED / SURPRISED' : topEntry[0].toUpperCase();
           setBorderColor('border-red-500');
-          setStatus(`AGGRESSIVE BEHAVIOR DETECTED\nAccess Denied`);
-          speak('Access denied. Unusual behavior detected.');
+          setStatus(`WARNING: ${detectedLabel} EXPRESSION\nAccess Denied - Door Locked`);
+          speak('Access denied. Unusual expression detected.');
           try {
             await axios.post(`${API_URL}/api/verify/threat`, {
-              threat_type: 'AGGRESSIVE_EXPRESSION',
-              emotion_scores: { angry: expr.angry, disgusted: expr.disgusted },
+              threat_type: 'UNUSUAL_EXPRESSION',
+              emotion_scores: {
+                detected: topEntry[0],
+                angry: expr.angry,
+                disgusted: expr.disgusted,
+                sad: expr.sad,
+                surprised: expr.surprised
+              },
               snapshot
             });
           } catch (e) { console.error('Threat log failed', e); }

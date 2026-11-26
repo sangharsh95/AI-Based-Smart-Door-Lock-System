@@ -234,10 +234,12 @@ router.post('/threat', async (req, res) => {
     let status_msg = '';
     if (threat_type === 'MULTIPLE_FACES') {
       status_msg = `THREAT DETECTED - Multiple Faces (${face_count} faces in frame)`;
-    } else if (threat_type === 'AGGRESSIVE_EXPRESSION') {
-      const a = emotion_scores?.angry?.toFixed(2) ?? '?';
-      const d = emotion_scores?.disgusted?.toFixed(2) ?? '?';
-      status_msg = `THREAT DETECTED - Aggressive Behavior (angry: ${a}, disgusted: ${d})`;
+    } else if (threat_type === 'AGGRESSIVE_EXPRESSION' || threat_type === 'UNUSUAL_EXPRESSION') {
+      const detected = emotion_scores?.detected ? String(emotion_scores.detected).toUpperCase() : 'UNUSUAL';
+      const a = emotion_scores?.angry?.toFixed(2) ?? '0.00';
+      const s = emotion_scores?.sad?.toFixed(2) ?? '0.00';
+      const su = emotion_scores?.surprised?.toFixed(2) ?? '0.00';
+      status_msg = `THREAT DETECTED - ${detected} Expression (angry: ${a}, sad: ${s}, surprised: ${su})`;
     } else {
       status_msg = `THREAT DETECTED - ${threat_type}`;
     }
@@ -261,7 +263,7 @@ router.post('/threat', async (req, res) => {
     io.emit('panic_alarm', log);
 
     sendAdminThreatEmail(
-      threat_type === 'MULTIPLE_FACES' ? 'Multiple Faces Detected' : 'Aggressive Behavior Detected',
+      threat_type === 'MULTIPLE_FACES' ? 'Multiple Faces Detected' : 'Unusual / Threat Expression Detected',
       `Threat Type: ${threat_type}\nDetails: ${status_msg}\nAction Taken: Access DENIED - Door remains LOCKED.`,
       safeSnap
     );

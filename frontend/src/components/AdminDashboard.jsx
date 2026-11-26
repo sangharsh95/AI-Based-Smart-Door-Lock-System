@@ -112,11 +112,11 @@ export default function AdminDashboard() {
           color: 'orange',
           snapshot
         });
-      } else if (status.includes('Aggressive') || status.includes('Aggress')) {
+      } else if (status.includes('Aggressive') || status.includes('Expression')) {
         setThreatAlert({
           type: 'AGGRESSIVE',
-          message: `Aggressive behavior detected at the door - access denied. (${time})`,
-          label: 'AGGRESSION DETECTED',
+          message: `${status.replace('THREAT DETECTED - ', '')} - access denied. (${time})`,
+          label: 'WARNING: THREAT EXPRESSION',
           color: 'orange',
           snapshot
         });
