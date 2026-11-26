@@ -11,7 +11,7 @@ const mqtt = require('mqtt');
 const mqttClient = mqtt.connect('mqtt://broker.emqx.io:1883');
 mqttClient.on('connect', () => console.log('MQTT Connected'));
 
-// Helper: send threat alert email to admin (with optional webcam JPEG snapshot)
+// Send threat alert email to admin with optional webcam snapshot
 function sendAdminThreatEmail(subject, body, snapshotDataUrl = null) {
   const recipient = process.env.ADMIN_EMAIL || process.env.EMAIL_USER;
   if (!recipient) return;
@@ -30,8 +30,8 @@ function sendAdminThreatEmail(subject, body, snapshotDataUrl = null) {
 
   sendEmail({
     to: recipient,
-    subject: `🚨 SmartLock THREAT ALERT: ${subject}`,
-    text: `SmartLock Enterprise — Automated Security Alert\n\n${body}\n\nTimestamp: ${new Date().toLocaleString()}\nSystem: SmartLock Enterprise Edge-AI\n\nPlease check the Admin Dashboard immediately.`,
+    subject: `SmartLock Threat Alert: ${subject}`,
+    text: `SmartLock Security Alert\n\n${body}\n\nTime: ${new Date().toLocaleString()}\n\nPlease check the Admin Dashboard.`,
     attachments
   }).catch(err => console.error('Admin threat email failed:', err));
 }
@@ -57,7 +57,7 @@ function isWithinSchedule(startStr, endStr) {
   return currentMinutes >= parseTime(startStr) && currentMinutes <= parseTime(endStr);
 }
 
-// ROUTE 1: Face verification
+// Face verification
 router.post('/', async (req, res) => {
   try {
     const { embedding } = req.body;
@@ -82,7 +82,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-// ROUTE 2: Generate OTP (FIX 1: crypto.randomInt, FIX 3: bcrypt hash, FIX 4: lockout check)
+// Generate and email 6-digit OTP
 router.post('/init-otp', async (req, res) => {
   try {
     const { user_id } = req.body;
@@ -90,16 +90,13 @@ router.post('/init-otp', async (req, res) => {
     const user = await User.findById(user_id);
     if (!user) return res.status(404).json({ error: 'User not found' });
 
-    // FIX 4: Block if currently locked out
+    // Check if account is temporarily locked
     if (user.otp_locked_until && new Date() < user.otp_locked_until) {
       const secondsLeft = Math.ceil((user.otp_locked_until - new Date()) / 1000);
       return res.status(429).json({ error: `Too many failed attempts. Try again in ${secondsLeft} seconds.` });
     }
 
-    // FIX 1: Cryptographically secure OTP (not Math.random)
     const otp = crypto.randomInt(100000, 999999).toString();
-
-    // FIX 3: Hash OTP with bcrypt before saving - never store plaintext
     const otpHash = await bcrypt.hash(otp, 10);
     user.current_otp = otpHash;
     user.otp_expires_at = new Date(Date.now() + 5 * 60000);
@@ -126,7 +123,7 @@ router.post('/init-otp', async (req, res) => {
   }
 });
 
-// ROUTE 3: Unlock (FIX 3: bcrypt compare, FIX 4: rate limiting, FIX 5: server-side panic)
+// Verify OTP and unlock door (with emotion/panic check)
 router.post('/unlock', async (req, res) => {
   try {
     const { user_id, confidence, otp, emotion_scores, snapshot } = req.body;
@@ -135,15 +132,12 @@ router.post('/unlock', async (req, res) => {
     const user = await User.findById(user_id);
     if (!user) return res.status(404).json({ error: 'User not found' });
 
-    // FIX 4: Block rate-limited accounts
     if (user.otp_locked_until && new Date() < user.otp_locked_until) {
       const secondsLeft = Math.ceil((user.otp_locked_until - new Date()) / 1000);
       return res.status(429).json({ error: `Account locked. Try again in ${secondsLeft} seconds.` });
     }
 
-    // FIX 5: SERVER-SIDE panic detection from emotion scores (not client flag)
-    // FEARFUL = coercion → unlock silently with panic alert
-    // ANGRY = aggression → deny access, keep door locked
+    // Evaluate emotion scores on server: fearful = coercion (silent unlock), angry = deny & lock
     let isPanic = false;
     let isAggressive = false;
     if (emotion_scores && typeof emotion_scores === 'object') {
@@ -153,7 +147,6 @@ router.post('/unlock', async (req, res) => {
       isAggressive = angerScore > 0.40;
     }
 
-    // AGGRESSION at OTP stage → deny and lock
     if (isAggressive) {
       const safeSnap = sanitizeSnapshot(snapshot, 'aggressive_otp');
       const payload = JSON.stringify({ action: 'lock', threat: 'aggression', timestamp: new Date().toISOString() });
@@ -163,10 +156,10 @@ router.post('/unlock', async (req, res) => {
       io.emit('panic_alarm', log);
       sendAdminThreatEmail(
         'Aggressive Behavior at OTP Stage',
-        `Threat Type: AGGRESSIVE BEHAVIOR\nUser: ${user.name}\nAction Taken: Access DENIED — Door remains LOCKED.`,
+        `Threat Type: AGGRESSIVE BEHAVIOR\nUser: ${user.name}\nAction Taken: Access DENIED - Door remains LOCKED.`,
         safeSnap
       );
-      console.log(`\n🚨 AGGRESSION THREAT: Access denied for ${user.name}\n`);
+      console.log(`\n[THREAT] Aggression detected: access denied for ${user.name}\n`);
       return res.json({ success: false, threat: true, error: 'Access denied - threat detected' });
     }
 
@@ -178,20 +171,18 @@ router.post('/unlock', async (req, res) => {
       io.emit('panic_alarm', log);
       sendAdminThreatEmail(
         'Duress / Coercion Detected (Silent Panic)',
-        `Threat Type: DURESS / COERCION (Fearful Expression)\nUser: ${user.name}\nAction Taken: Silent unlock granted to protect user — verify on-site immediately.`,
+        `Threat Type: DURESS / COERCION (Fearful Expression)\nUser: ${user.name}\nAction Taken: Silent unlock granted to protect user - verify on-site immediately.`,
         safeSnap
       );
-      console.log(`\n🚨 COERCION ALERT: Silent unlock for ${user.name} — admin notified\n`);
+      console.log(`\n[ALERT] Coercion silent unlock for ${user.name} - admin notified\n`);
       return res.json({ success: true, is_panic: true });
     }
 
     if (!otp) return res.status(400).json({ error: 'OTP is required' });
 
-    // FIX 3: Compare submitted OTP against stored bcrypt hash
     const isOtpValid = user.current_otp ? await bcrypt.compare(otp, user.current_otp) : false;
 
     if (!isOtpValid) {
-      // FIX 4: Increment counter, lock after 3 failures
       user.otp_attempts = (user.otp_attempts || 0) + 1;
       if (user.otp_attempts >= 3) {
         user.otp_locked_until = new Date(Date.now() + 10 * 60000);
@@ -234,7 +225,7 @@ router.post('/unlock', async (req, res) => {
   }
 });
 
-// ROUTE 4: Threat logging (multiple faces / aggressive expression — called by frontend directly)
+// Log threat alerts (multiple faces or aggressive expression)
 router.post('/threat', async (req, res) => {
   try {
     const io = req.app.get('io');
@@ -253,14 +244,13 @@ router.post('/threat', async (req, res) => {
 
     const safeSnap = sanitizeSnapshot(snapshot, String(threat_type || 'threat').toLowerCase());
 
-    // Publish LOCK command (not unlock)
+    // Keep door locked via MQTT
     const payload = JSON.stringify({ action: 'lock', threat: threat_type, timestamp: new Date().toISOString() });
     mqttClient.publish('btech/smarthome/door/unlock', payload);
 
-    // Log threat (no user_id — person not yet identified)
     const log = await AccessLog.create({
       user_id: null,
-      user_name: 'UNKNOWN — THREAT',
+      user_name: 'UNKNOWN - THREAT',
       camera_id: 'react_webcam',
       confidence: 0,
       access_status: status_msg,
@@ -272,11 +262,11 @@ router.post('/threat', async (req, res) => {
 
     sendAdminThreatEmail(
       threat_type === 'MULTIPLE_FACES' ? 'Multiple Faces Detected' : 'Aggressive Behavior Detected',
-      `Threat Type: ${threat_type}\nDetails: ${status_msg}\nAction Taken: Access DENIED — Door remains LOCKED.`,
+      `Threat Type: ${threat_type}\nDetails: ${status_msg}\nAction Taken: Access DENIED - Door remains LOCKED.`,
       safeSnap
     );
 
-    console.log(`\n🚨 THREAT ALERT: ${status_msg}\n`);
+    console.log(`\n[THREAT] ${status_msg}\n`);
     res.json({ success: true, threat_logged: true });
   } catch (err) {
     console.error('Threat log error:', err);

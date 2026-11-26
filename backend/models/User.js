@@ -22,7 +22,7 @@ const userSchema = new mongoose.Schema({
   allowed_start_time: { type: String, default: '00:00' }, // HH:mm
   allowed_end_time: { type: String, default: '23:59' },   // HH:mm
 
-  // 2FA Security — OTP is stored as a bcrypt hash, never plaintext
+  // OTP stored as bcrypt hash
   current_otp: { type: String, default: null },      // bcrypt hash of OTP
   otp_expires_at: { type: Date, default: null },
   otp_attempts: { type: Number, default: 0 },        // failed attempt counter

@@ -1,67 +1,63 @@
-﻿# AI-Based-Smart-Door-Lock-System
+﻿# AI-Based Smart Door Lock System
 
-An advanced, military-grade biometric security system built with the MERN stack and Edge AI. Designed as a comprehensive B.Tech Final Year Project, this application integrates artificial intelligence, real-time WebSockets, and IoT to provide impenetrable access control.
+A smart door lock web application built with the MERN stack, browser-based face recognition (`face-api.js`), blink liveness detection, 2FA OTP verification, and MQTT hardware integration.
 
-## 🚀 Key Features
+## Features
 
-* **Edge AI Face Recognition:** Utilizes `face-api.js` (TensorFlow.js) to extract 128-dimensional facial embeddings directly in the browser via WebGL, ensuring absolute privacy and zero server latency.
-* **Liveness Detection (Anti-Spoofing):** Calculates Eye Aspect Ratio (EAR) across 68 facial landmarks to mathematically verify human blinks, preventing photo or video spoofing.
-* **Emotion Threat Detection (Panic Alarm):** Analyzes micro-expressions to detect fear or anger. If a user is forced to unlock the door under duress, the system unlocks but secretly triggers a silent panic alarm on the admin dashboard.
-* **Two-Factor Authentication (2FA):** Combines biometrics with possession-based security by generating dynamic OTPs.
-* **Real-Time WebSocket Dashboard:** A Socket.io-powered admin control center that instantly reflects door traffic, new registrations, and panic alarms without refreshing.
-* **Time-Based Access Control:** Fine-grained employee scheduling (e.g., restricted 9-to-5 access).
-* **IoT Hardware Integration:** Uses MQTT protocol to publish unlock payloads to physical microcontrollers (ESP32/Raspberry Pi) connected to the smart door.
+- **Face Recognition:** Extracts 128-D face embeddings in the browser using `face-api.js` (SSD MobileNet V1 + 68-point landmarks) and matches them against registered users in MongoDB.
+- **Liveness Detection:** Uses Eye Aspect Ratio (EAR) to verify a real eye blink before proceeding, preventing photo spoofing.
+- **Emotion & Threat Detection:**
+  - Detects **multiple faces** in frame or **aggressive expressions** (`angry`, `disgusted`), denies access, keeps the door locked via MQTT, captures a webcam snapshot, and alerts the admin.
+  - Detects **duress/coercion** (`fearful`), unlocks silently to protect the user, and triggers a silent panic alarm on the admin dashboard and via email.
+- **Two-Factor Authentication (2FA):** Sends a 6-digit OTP (hashed with `bcrypt` and rate-limited to 3 attempts) to the user's registered email before unlocking.
+- **Admin Dashboard:** Real-time activity feed via Socket.io, user approval with time-based access schedules, remote unlock/lockdown controls, threat snapshot viewer, and CSV log export.
+- **IoT Hardware Support:** Publishes lock/unlock JSON payloads to the `btech/smarthome/door/unlock` MQTT topic for ESP32 / microcontroller integration.
 
-## 🛠️ Tech Stack
+## Tech Stack
 
-* **Frontend:** React.js, Tailwind CSS, Recharts, Socket.io-client
-* **AI Engine:** face-api.js (SSD MobileNet V1, 68-Point Landmark, Expression Net)
-* **Backend:** Node.js, Express.js, Socket.io, MQTT
-* **Database:** MongoDB Atlas (Mongoose ODM)
-* **Security:** JSON Web Tokens (JWT), bcryptjs
+- **Frontend:** React, Vite, Tailwind CSS, Recharts, Socket.io-client, `face-api.js`
+- **Backend:** Node.js, Express, Socket.io, MQTT, Nodemailer / Brevo API
+- **Database:** MongoDB (Mongoose)
+- **Auth & Security:** JWT, `bcryptjs`, `crypto.randomInt`
 
-## ⚙️ Installation & Setup
+## Local Setup
 
-### 1. Backend Setup
+### 1. Backend
 ```bash
 cd backend
 npm install
 ```
-Create a `.env` file in the `backend` directory and add your MongoDB connection string:
+Create a `.env` file in `backend/`:
+```env
+MONGO_URI=mongodb://localhost:27017/smartlock
+JWT_SECRET=your_jwt_secret
+EMAIL_USER=your_gmail@gmail.com
+EMAIL_PASS=your_gmail_app_password
+ADMIN_EMAIL=admin_email@gmail.com
 ```
-MONGO_URI=<YOUR_MONGODB_CONNECTION_STRING>
-```
-Start the backend server:
+Start the backend:
 ```bash
-node server.js
+npm start
 ```
 
-### 2. Frontend Setup
+### 2. Frontend
 ```bash
 cd frontend
 npm install
-```
-Start the React development server:
-```bash
 npm run dev
 ```
 
-## 🔐 Default Admin Credentials
-* **Username:** `admin`
-* **Password:** `admin123`
+## Default Admin Login
+- **Username:** `admin`
+- **Password:** `admin123`
 
-## 📡 IoT Trigger Example
-When access is granted, the Node.js server publishes the following payload to the `btech/smarthome/door/unlock` MQTT topic:
+## MQTT Payload Example
+Topic: `btech/smarthome/door/unlock`
 ```json
 {
   "action": "unlock",
   "user": "John Doe",
-  "timestamp": "2026-09-13T10:00:00.000Z",
+  "timestamp": "2026-11-26T10:00:00.000Z",
   "panic": false
 }
 ```
-Any ESP32 or IoT device subscribed to this topic can listen for this payload and trigger the physical relay to open the door.
-
----
-*Developed as a Final Year B.Tech Computer Science Project.*
-

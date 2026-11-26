@@ -120,19 +120,18 @@ export default function CameraScanner() {
       isProcessing.current = true;
 
       try {
-        // --- STEP 1: Detect ALL faces to check for multi-face intrusion ---
+        // Check all faces in frame first
         const allDetections = await faceapi.detectAllFaces(video)
           .withFaceLandmarks()
           .withFaceExpressions();
 
         const faceCount = allDetections.length;
 
-        // THREAT: Multiple faces → deny immediately, lock door, alert admin
         if (faceCount > 1) {
           clearInterval(intervalRef.current);
           const snapshot = captureSnapshot(video);
           setBorderColor('border-red-500');
-          setStatus(`⚠️ MULTIPLE FACES DETECTED\nAccess Denied — Security Alert`);
+          setStatus(`MULTIPLE FACES DETECTED\nAccess Denied - Security Alert`);
           speak('Multiple faces detected. Access denied. Security alert triggered.');
           try {
             await axios.post(`${API_URL}/api/verify/threat`, {
@@ -157,7 +156,7 @@ export default function CameraScanner() {
           return;
         }
 
-        // --- STEP 2: Single face — check expressions for aggression/coercion ---
+        // Check expression scores on single face
         const expr = allDetections[0].expressions;
         const topEntry = Object.entries(expr).sort((a, b) => b[1] - a[1])[0];
         setLiveEmotion({ label: topEntry[0], score: Math.round(topEntry[1] * 100), faces: faceCount });
@@ -165,12 +164,11 @@ export default function CameraScanner() {
         const isAggressive = expr.angry > 0.40 || expr.disgusted > 0.45;
         const isCoerced = expr.fearful > 0.38;
 
-        // THREAT: Aggressive expression → deny, lock door, alert admin
         if (isAggressive) {
           clearInterval(intervalRef.current);
           const snapshot = captureSnapshot(video);
           setBorderColor('border-red-500');
-          setStatus(`⚠️ AGGRESSIVE BEHAVIOR DETECTED\nAccess Denied`);
+          setStatus(`AGGRESSIVE BEHAVIOR DETECTED\nAccess Denied`);
           speak('Access denied. Unusual behavior detected.');
           try {
             await axios.post(`${API_URL}/api/verify/threat`, {
@@ -183,14 +181,13 @@ export default function CameraScanner() {
           return;
         }
 
-        // Coercion (fearful) → flag panic, will unlock silently later
         if (isCoerced && !sessionRef.current.panicMode) {
           sessionRef.current.panicMode = true;
           setPanicUIMode(true);
           sessionRef.current.emotionScores = { fearful: expr.fearful, angry: expr.angry };
         }
 
-        // --- STEP 3: Get face descriptor for identity (single face only) ---
+        // Extract 128-D face descriptor for identity check
         const detection = await faceapi.detectSingleFace(video)
           .withFaceLandmarks()
           .withFaceDescriptor();

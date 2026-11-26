@@ -7,10 +7,10 @@ import {
   PieChart, Pie, Cell
 } from 'recharts';
 import {
-  ShieldAlert, ShieldCheck, Users, Activity, Lock, Unlock,
-  Search, Download, Trash2, CheckCircle2, Clock, UserCheck,
-  AlertTriangle, RefreshCw, LogOut, Radio, KeyRound, Eye,
-  SlidersHorizontal, X
+  ShieldAlert, Users, Activity, Lock, Unlock,
+  Search, Download, Trash2, CheckCircle2, Clock,
+  AlertTriangle, RefreshCw, LogOut, Radio, Eye,
+  X
 } from 'lucide-react';
 import AdminLogin from './AdminLogin';
 
@@ -107,28 +107,27 @@ export default function AdminDashboard() {
       if (status.includes('Multiple Faces')) {
         setThreatAlert({
           type: 'MULTIPLE_FACES',
-          message: `Multiple faces detected at the door — access denied. (${time})`,
-          label: '⚠️ INTRUSION ATTEMPT',
+          message: `Multiple faces detected at the door - access denied. (${time})`,
+          label: 'INTRUSION ATTEMPT',
           color: 'orange',
           snapshot
         });
       } else if (status.includes('Aggressive') || status.includes('Aggress')) {
         setThreatAlert({
           type: 'AGGRESSIVE',
-          message: `Aggressive behavior detected at the door — access denied. (${time})`,
-          label: '⚠️ AGGRESSION DETECTED',
+          message: `Aggressive behavior detected at the door - access denied. (${time})`,
+          label: 'AGGRESSION DETECTED',
           color: 'orange',
           snapshot
         });
       } else {
-        // Coercion / silent panic — existing behavior
         setPanicMode(true);
         audioRef.current.loop = true;
         audioRef.current.play().catch(() => console.log('Audio autoplay blocked'));
         setThreatAlert({
           type: 'COERCION',
-          message: `Duress / coercion detected — silent panic alarm active. Admin notified. (${time})`,
-          label: '🚨 SILENT PANIC ALARM',
+          message: `Duress / coercion detected - silent panic alarm active. (${time})`,
+          label: 'SILENT PANIC ALARM',
           color: 'red',
           snapshot
         });
@@ -272,7 +271,7 @@ export default function AdminDashboard() {
   return (
     <div className={`min-h-screen text-slate-100 transition-colors duration-700 font-sans ${panicMode ? 'bg-gradient-to-br from-red-950 via-slate-900 to-black' : 'bg-gradient-to-br from-[#0a0f1d] via-[#0f172a] to-[#050814]'}`}>
       
-      {/* Threat Alert Banner — specific message per threat type */}
+      {/* Threat Alert Banner */}
       {threatAlert && (
         <div className={`fixed top-0 left-0 right-0 backdrop-blur-md text-white py-3 px-6 z-50 flex items-center justify-between shadow-2xl border-b animate-pulse ${threatAlert.color === 'red' ? 'bg-red-700/95 border-red-400' : 'bg-orange-600/95 border-orange-400'}`}>
           <div className="flex items-center space-x-4">
@@ -290,7 +289,7 @@ export default function AdminDashboard() {
               <p className="font-extrabold tracking-wider text-lg uppercase">{threatAlert.label}</p>
               <p className="text-sm text-white/90 font-mono mt-0.5">{threatAlert.message}</p>
               {threatAlert.type === 'COERCION' && (
-                <p className="text-xs text-red-200 mt-0.5">Silent unlock granted — person may be under duress. Verify on-site immediately.</p>
+                <p className="text-xs text-red-200 mt-0.5">Silent unlock granted - person may be under duress. Verify on-site immediately.</p>
               )}
               {(threatAlert.type === 'MULTIPLE_FACES' || threatAlert.type === 'AGGRESSIVE') && (
                 <p className="text-xs text-orange-200 mt-0.5">Door remains LOCKED. Check camera feed now.</p>
@@ -303,14 +302,14 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* Fallback banner if panicMode set without threatAlert */}
+      {/* Default panic banner */}
       {panicMode && !threatAlert && (
         <div className="fixed top-0 left-0 right-0 bg-red-600/95 backdrop-blur-md text-white py-3 px-6 z-50 flex items-center justify-between shadow-2xl border-b border-red-400 animate-pulse">
           <div className="flex items-center space-x-3">
             <ShieldAlert className="w-7 h-7 text-white animate-bounce" />
             <div>
               <p className="font-extrabold tracking-wider text-lg uppercase">Emergency Alert: Duress / Coercion Detected</p>
-              <p className="text-xs text-red-100 font-mono">Silent Panic protocol activated by Emotion AI. System is logging telemetry.</p>
+              <p className="text-xs text-red-100 font-mono">Silent panic alert triggered. Check camera feed and logs.</p>
             </div>
           </div>
           <button onClick={dismissPanic} className="bg-black/30 hover:bg-black/50 px-5 py-2 rounded-lg text-sm font-semibold border border-white/20 transition-all">
@@ -320,65 +319,54 @@ export default function AdminDashboard() {
       )}
 
       {/* Navigation Header */}
-      <header className="sticky top-0 z-40 backdrop-blur-xl bg-slate-950/70 border-b border-slate-800/80 px-6 py-4">
+      <header className="sticky top-0 z-40 bg-slate-950 border-b border-slate-800 px-6 py-4">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 via-blue-600 to-indigo-600 p-[2px] shadow-lg shadow-cyan-500/20">
-              <div className="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center">
-                <Lock className="w-5 h-5 text-cyan-400" />
-              </div>
+            <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center">
+              <Lock className="w-5 h-5 text-white" />
             </div>
             <div>
-              <div className="flex items-center space-x-2">
-                <h1 className="font-bold text-xl tracking-tight text-white">SmartLock Enterprise</h1>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 font-semibold">
-                  v2.6 EDGE-AI
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 flex items-center gap-2">
-                <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-                Live Node.js Telemetry Active • Uptime: <span className="font-mono text-cyan-300">{systemUptime}</span>
+              <h1 className="font-bold text-lg text-white">SmartLock Admin</h1>
+              <p className="text-xs text-slate-400">
+                Connected • Uptime: <span className="font-mono text-slate-300">{systemUptime}</span>
               </p>
             </div>
           </div>
 
           {/* Quick Action Bar */}
-          <div className="flex items-center space-x-3 w-full md:w-auto justify-end">
-            {/* IoT Door Status Indicator */}
-            <div className={`px-4 py-2 rounded-xl flex items-center space-x-2 border transition-all ${
-              doorStatus === 'UNLOCKED' 
-                ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-400 shadow-lg shadow-emerald-500/10' 
+          <div className="flex items-center space-x-2.5 w-full md:w-auto justify-end">
+            <div className={`px-3 py-1.5 rounded-lg flex items-center space-x-2 border ${
+              doorStatus === 'UNLOCKED'
+                ? 'bg-emerald-950/60 border-emerald-700 text-emerald-400'
                 : doorStatus === 'LOCKDOWN'
-                ? 'bg-red-500/20 border-red-500 text-red-400'
+                ? 'bg-red-950/60 border-red-700 text-red-400'
                 : 'bg-slate-900 border-slate-800 text-slate-300'
             }`}>
-              {doorStatus === 'UNLOCKED' ? <Unlock className="w-4 h-4 animate-pulse" /> : <Lock className="w-4 h-4 text-slate-400" />}
-              <span className="text-xs font-mono font-bold tracking-wider">DOOR: {doorStatus}</span>
+              {doorStatus === 'UNLOCKED' ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4 text-slate-400" />}
+              <span className="text-xs font-mono font-semibold">DOOR: {doorStatus}</span>
             </div>
 
-            {/* Remote Unlock Trigger */}
             <button
               onClick={() => triggerRemoteUnlock('unlock')}
               disabled={remoteLoading}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-medium text-xs flex items-center space-x-2 shadow-lg shadow-blue-600/25 transition-all active:scale-95 disabled:opacity-50"
+              className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs flex items-center space-x-1.5 disabled:opacity-50"
             >
               <Radio className={`w-3.5 h-3.5 ${remoteLoading ? 'animate-spin' : ''}`} />
               <span>Remote Unlock</span>
             </button>
 
-            {/* Emergency Lockdown */}
             <button
               onClick={() => triggerRemoteUnlock('lockdown')}
-              className="px-3 py-2 rounded-xl bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500/40 text-xs font-semibold transition-all active:scale-95"
-              title="Immediate Relay Lockdown"
+              className="px-3 py-1.5 rounded-lg bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-800 text-xs font-medium"
+              title="Emergency Lockdown"
             >
               <AlertTriangle className="w-3.5 h-3.5" />
             </button>
 
             <button
               onClick={() => { localStorage.removeItem('adminToken'); setToken(null); }}
-              className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 hover:text-white transition-all"
-              title="Logout session"
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 hover:text-white"
+              title="Logout"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -387,75 +375,62 @@ export default function AdminDashboard() {
       </header>
 
       {/* Main Container */}
-      <main className="max-w-7xl mx-auto px-6 py-8 space-y-8">
+      <main className="max-w-7xl mx-auto px-6 py-6 space-y-6">
         
-        {/* KPI Metrics Strip */}
+        {/* Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-5 rounded-2xl bg-slate-900/60 backdrop-blur-xl border border-slate-800/80 hover:border-cyan-500/40 transition-all shadow-xl group">
+          <div className="p-5 rounded-xl bg-slate-900 border border-slate-800">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Registered Enrollees</span>
-              <div className="p-2.5 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 group-hover:scale-110 transition-transform">
-                <Users className="w-5 h-5" />
-              </div>
+              <span className="text-xs font-medium text-slate-400">Registered Users</span>
+              <Users className="w-4 h-4 text-slate-400" />
             </div>
-            <p className="text-3xl font-bold mt-2 text-white font-mono">{users.length}</p>
-            <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
-              <UserCheck className="w-3 h-3 text-cyan-400" />
-              {users.filter(u => u.admin_approved).length} active profiles
+            <p className="text-2xl font-bold mt-2 text-white font-mono">{users.length}</p>
+            <p className="text-xs text-slate-500 mt-1">
+              {users.filter(u => u.admin_approved).length} approved
             </p>
           </div>
 
-          <div className="p-5 rounded-2xl bg-slate-900/60 backdrop-blur-xl border border-slate-800/80 hover:border-amber-500/40 transition-all shadow-xl group">
+          <div className="p-5 rounded-xl bg-slate-900 border border-slate-800">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Pending Approvals</span>
-              <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 group-hover:scale-110 transition-transform">
-                <Clock className="w-5 h-5" />
-              </div>
+              <span className="text-xs font-medium text-slate-400">Pending Approval</span>
+              <Clock className="w-4 h-4 text-amber-400" />
             </div>
-            <p className="text-3xl font-bold mt-2 text-amber-400 font-mono">
+            <p className="text-2xl font-bold mt-2 text-amber-400 font-mono">
               {users.filter(u => !u.admin_approved).length}
             </p>
-            <p className="text-xs text-slate-500 mt-1">Requires biometric review</p>
+            <p className="text-xs text-slate-500 mt-1">Waiting for review</p>
           </div>
 
-          <div className="p-5 rounded-2xl bg-slate-900/60 backdrop-blur-xl border border-slate-800/80 hover:border-emerald-500/40 transition-all shadow-xl group">
+          <div className="p-5 rounded-xl bg-slate-900 border border-slate-800">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Access Events</span>
-              <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 group-hover:scale-110 transition-transform">
-                <Activity className="w-5 h-5" />
-              </div>
+              <span className="text-xs font-medium text-slate-400">Access Logs</span>
+              <Activity className="w-4 h-4 text-emerald-400" />
             </div>
-            <p className="text-3xl font-bold mt-2 text-white font-mono">{logs.length}</p>
-            <p className="text-xs text-emerald-400 mt-1 flex items-center gap-1">
-              <ShieldCheck className="w-3 h-3" />
-              {grantedCount} successfully verified
+            <p className="text-2xl font-bold mt-2 text-white font-mono">{logs.length}</p>
+            <p className="text-xs text-emerald-400 mt-1">
+              {grantedCount} granted
             </p>
           </div>
 
-          <div className="p-5 rounded-2xl bg-slate-900/60 backdrop-blur-xl border border-slate-800/80 hover:border-red-500/40 transition-all shadow-xl group">
+          <div className="p-5 rounded-xl bg-slate-900 border border-slate-800">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Security Denials</span>
-              <div className="p-2.5 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20 group-hover:scale-110 transition-transform">
-                <ShieldAlert className="w-5 h-5" />
-              </div>
+              <span className="text-xs font-medium text-slate-400">Denied / Alerts</span>
+              <ShieldAlert className="w-4 h-4 text-red-400" />
             </div>
-            <p className="text-3xl font-bold mt-2 text-red-400 font-mono">{deniedCount}</p>
-            <p className="text-xs text-slate-500 mt-1">Unrecognized or spoof attempts</p>
+            <p className="text-2xl font-bold mt-2 text-red-400 font-mono">{deniedCount}</p>
+            <p className="text-xs text-slate-500 mt-1">Blocked or threat events</p>
           </div>
         </div>
 
-        {/* Visual Charts Row */}
+        {/* Charts Row */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="bg-slate-900/60 backdrop-blur-xl rounded-2xl p-6 border border-slate-800/80 col-span-2 shadow-2xl relative overflow-hidden">
+          <div className="bg-slate-900 rounded-xl p-5 border border-slate-800 col-span-2">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="font-bold text-white text-base flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-cyan-400" />
-                  Real-Time Biometric Access Flow
-                </h3>
-                <p className="text-xs text-slate-400">Scan frequency grouped by chronological timestamp</p>
+                <h3 className="font-semibold text-white text-base">Access Activity</h3>
+                <p className="text-xs text-slate-400">Hourly scan count</p>
               </div>
-              <button onClick={fetchData} className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white border border-slate-700 transition-colors">
+              <button onClick={fetchData} className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white border border-slate-700">
                 <RefreshCw className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -464,29 +439,26 @@ export default function AdminDashboard() {
                 <AreaChart data={areaData.length ? areaData : [{ time: 'Now', accesses: 0 }]}>
                   <defs>
                     <linearGradient id="colorAccess" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.4} />
-                      <stop offset="95%" stopColor="#06b6d4" stopOpacity={0} />
+                      <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <XAxis dataKey="time" stroke="#475569" fontSize={11} tickLine={false} />
                   <YAxis stroke="#475569" fontSize={11} tickLine={false} allowDecimals={false} />
                   <Tooltip
-                    contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px', fontSize: '12px' }}
-                    itemStyle={{ color: '#38bdf8' }}
+                    contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', fontSize: '12px' }}
+                    itemStyle={{ color: '#60a5fa' }}
                   />
-                  <Area type="monotone" dataKey="accesses" stroke="#06b6d4" strokeWidth={2} fill="url(#colorAccess)" />
+                  <Area type="monotone" dataKey="accesses" stroke="#3b82f6" strokeWidth={2} fill="url(#colorAccess)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          <div className="bg-slate-900/60 backdrop-blur-xl rounded-2xl p-6 border border-slate-800/80 shadow-2xl flex flex-col justify-between">
+          <div className="bg-slate-900 rounded-xl p-5 border border-slate-800 flex flex-col justify-between">
             <div>
-              <h3 className="font-bold text-white text-base flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-emerald-400" />
-                Access Verification Ratio
-              </h3>
-              <p className="text-xs text-slate-400 mb-2">Granted vs Denials & Spoof flags</p>
+              <h3 className="font-semibold text-white text-base">Access Summary</h3>
+              <p className="text-xs text-slate-400 mb-2">Granted vs denied attempts</p>
             </div>
             <div className="h-44 w-full flex items-center justify-center">
               <ResponsiveContainer width="100%" height="100%">
@@ -497,34 +469,31 @@ export default function AdminDashboard() {
                     ))}
                   </Pie>
                   <Tooltip
-                    contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '10px', fontSize: '12px' }}
+                    contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', fontSize: '12px' }}
                   />
                 </PieChart>
               </ResponsiveContainer>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-center text-xs font-mono font-medium pt-2 border-t border-slate-800">
-              <div className="bg-emerald-500/10 text-emerald-400 py-1.5 rounded-lg border border-emerald-500/20">
+            <div className="grid grid-cols-2 gap-2 text-center text-xs font-mono pt-2 border-t border-slate-800">
+              <div className="bg-emerald-950/50 text-emerald-400 py-1.5 rounded-lg border border-emerald-900">
                 Granted: {grantedCount}
               </div>
-              <div className="bg-red-500/10 text-red-400 py-1.5 rounded-lg border border-red-500/20">
+              <div className="bg-red-950/50 text-red-400 py-1.5 rounded-lg border border-red-900">
                 Denied: {deniedCount}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Directory & Activity Section */}
+        {/* Users & Logs Section */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           
           {/* User Directory Column */}
-          <div className="lg:col-span-7 bg-slate-900/60 backdrop-blur-xl rounded-2xl border border-slate-800/80 p-6 shadow-2xl flex flex-col h-[700px]">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6">
+          <div className="lg:col-span-7 bg-slate-900 rounded-xl border border-slate-800 p-5 flex flex-col h-[700px]">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-5">
               <div>
-                <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                  <Users className="w-5 h-5 text-cyan-400" />
-                  Biometric Access Directory
-                </h2>
-                <p className="text-xs text-slate-400">Total authorized profiles enrolled in MongoDB</p>
+                <h2 className="text-base font-semibold text-white">Registered Users</h2>
+                <p className="text-xs text-slate-400">Manage approved and pending users</p>
               </div>
 
               {/* Filters */}
@@ -536,13 +505,13 @@ export default function AdminDashboard() {
                     placeholder="Search user..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition-colors"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
                   />
                 </div>
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="bg-slate-950/80 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-cyan-500"
+                  className="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-blue-500"
                 >
                   <option value="all">All</option>
                   <option value="pending">Pending</option>
@@ -552,38 +521,38 @@ export default function AdminDashboard() {
             </div>
 
             {/* User List */}
-            <div className="overflow-y-auto space-y-3 pr-1 flex-1 scrollbar-thin scrollbar-thumb-slate-800">
+            <div className="overflow-y-auto space-y-2.5 pr-1 flex-1 scrollbar-thin scrollbar-thumb-slate-800">
               {filteredUsers.length === 0 ? (
                 <div className="h-64 flex flex-col items-center justify-center text-slate-500">
-                  <Users className="w-10 h-10 mb-2 opacity-30" />
-                  <p className="text-sm">No profiles match query</p>
+                  <Users className="w-8 h-8 mb-2 opacity-40" />
+                  <p className="text-sm">No users found</p>
                 </div>
               ) : (
                 filteredUsers.map((u) => {
                   return (
                     <div
                       key={u._id}
-                      className="p-4 rounded-xl bg-slate-950/50 hover:bg-slate-950/80 border border-slate-800/80 hover:border-slate-700/80 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 group"
+                      className="p-3.5 rounded-lg bg-slate-950 hover:bg-slate-950/80 border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
                     >
                       <div className="flex items-center space-x-3 min-w-0">
                         {u.profile_image ? (
                           <img
                             src={`data:image/jpeg;base64,${u.profile_image}`}
                             alt={u.name}
-                            className="w-12 h-12 rounded-xl object-cover border border-cyan-500/30 flex-none shadow-md"
+                            className="w-11 h-11 rounded-lg object-cover border border-slate-700 flex-none"
                           />
                         ) : (
-                          <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-cyan-600 to-blue-600 flex items-center justify-center font-bold text-white text-lg flex-none shadow-md">
+                          <div className="w-11 h-11 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-white text-base flex-none">
                             {u.name ? u.name[0].toUpperCase() : 'U'}
                           </div>
                         )}
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <p className="font-bold text-white text-sm truncate">{u.name}</p>
-                            <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono uppercase font-semibold border ${
+                            <p className="font-semibold text-white text-sm truncate">{u.name}</p>
+                            <span className={`text-[10px] px-2 py-0.5 rounded font-mono uppercase font-semibold border ${
                               u.admin_approved
-                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                                : 'bg-amber-500/10 text-amber-400 border-amber-500/30 animate-pulse'
+                                ? 'bg-emerald-950/60 text-emerald-400 border-emerald-800'
+                                : 'bg-amber-950/60 text-amber-400 border-amber-800'
                             }`}>
                               {u.admin_approved ? 'Approved' : 'Pending'}
                             </span>
@@ -592,11 +561,10 @@ export default function AdminDashboard() {
                             {u.mobile} • {u.email || 'No Email'}
                           </p>
                           <div className="flex items-center gap-3 text-[11px] text-slate-400 mt-1 font-mono">
-                            <span className="flex items-center gap-1 text-cyan-400">
-                              <Clock className="w-3 h-3" />
+                            <span className="text-slate-300">
                               {u.allowed_start_time || '00:00'} - {u.allowed_end_time || '23:59'}
                             </span>
-                            <span className="text-slate-500">•</span>
+                            <span className="text-slate-600">•</span>
                             <span className="text-slate-400 truncate">
                               {u.purpose ? `For: ${u.purpose}` : 'Resident'}
                             </span>
@@ -608,8 +576,8 @@ export default function AdminDashboard() {
                       <div className="flex items-center space-x-2 self-end sm:self-center">
                         <button
                           onClick={() => setInspectUser(u)}
-                          className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-cyan-400 transition-colors border border-slate-700"
-                          title="Inspect 7-angle Biometric Capture"
+                          className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700"
+                          title="View captured face angles"
                         >
                           <Eye className="w-4 h-4" />
                         </button>
@@ -625,7 +593,7 @@ export default function AdminDashboard() {
                                 endTime: u.allowed_end_time || '23:59'
                               })
                             }
-                            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-all flex items-center space-x-1 shadow-md shadow-emerald-600/20"
+                            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs flex items-center space-x-1"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>Review</span>
@@ -634,8 +602,8 @@ export default function AdminDashboard() {
 
                         <button
                           onClick={() => handleDelete(u._id)}
-                          className="p-2 rounded-lg bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white transition-all border border-red-500/20"
-                          title="Purge Biometrics"
+                          className="p-2 rounded-lg bg-red-950/40 hover:bg-red-600 text-red-400 hover:text-white border border-red-900"
+                          title="Delete user"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -648,14 +616,11 @@ export default function AdminDashboard() {
           </div>
 
           {/* Live Activity Column */}
-          <div className="lg:col-span-5 bg-slate-900/60 backdrop-blur-xl rounded-2xl border border-slate-800/80 p-6 shadow-2xl flex flex-col h-[700px]">
-            <div className="flex items-center justify-between mb-6">
+          <div className="lg:col-span-5 bg-slate-900 rounded-xl border border-slate-800 p-5 flex flex-col h-[700px]">
+            <div className="flex items-center justify-between mb-5">
               <div>
-                <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                  <Activity className="w-5 h-5 text-emerald-400" />
-                  Live Event Feed
-                </h2>
-                <p className="text-xs text-slate-400">Streamed via WebSocket socket.io client</p>
+                <h2 className="text-base font-semibold text-white">Recent Access Logs</h2>
+                <p className="text-xs text-slate-400">Live updates from door scanner</p>
               </div>
               <div className="flex items-center space-x-2">
                 {logs.length > 0 && (
@@ -695,12 +660,12 @@ export default function AdminDashboard() {
                   return (
                     <div
                       key={l._id}
-                      className={`p-3 rounded-xl border transition-all group relative flex items-center justify-between gap-3 ${
+                      className={`p-3 rounded-lg border group relative flex items-center justify-between gap-3 ${
                         isPanic
-                          ? 'bg-red-950/40 border-red-500/50 animate-pulse text-red-200'
+                          ? 'bg-red-950/40 border-red-800 text-red-200'
                           : isGranted
-                          ? 'bg-slate-950/60 border-slate-800/80 text-slate-300'
-                          : 'bg-amber-950/20 border-amber-500/30 text-amber-200'
+                          ? 'bg-slate-950 border-slate-800 text-slate-300'
+                          : 'bg-amber-950/20 border-amber-800/60 text-amber-200'
                       }`}
                     >
                       {hasImageSnap && (
@@ -752,41 +717,38 @@ export default function AdminDashboard() {
         </div>
       </main>
 
-      {/* Inspect 7-Angle Biometrics Modal */}
+      {/* Inspect Face Angles Modal */}
       {inspectUser && (
-        <div className="fixed inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 z-[70] animate-fadeIn">
-          <div className="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-2xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-[70]">
+          <div className="bg-slate-900 border border-slate-700 rounded-xl max-w-2xl w-full p-6 relative max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setInspectUser(null)}
               className="absolute top-5 right-5 text-slate-400 hover:text-white p-1 rounded-lg bg-slate-800"
             >
               <X className="w-5 h-5" />
             </button>
-            <div className="flex items-center space-x-3 mb-4">
-              <Eye className="w-6 h-6 text-cyan-400" />
-              <div>
-                <h3 className="text-lg font-bold text-white">Biometric Facial Audit: {inspectUser.name}</h3>
-                <p className="text-xs text-slate-400">Inspecting 128-D vector references and multi-angle camera dataset</p>
-              </div>
+            <div className="mb-4">
+              <h3 className="text-lg font-semibold text-white">Captured Face Angles: {inspectUser.name}</h3>
+              <p className="text-xs text-slate-400">7-angle registration photos saved for face matching</p>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4">
               {Object.entries(JSON.parse(inspectUser.images_json || '{}')).map(([angle, b64]) => (
-                <div key={angle} className="bg-slate-950 p-2 rounded-xl border border-slate-800 text-center">
+                <div key={angle} className="bg-slate-950 p-2 rounded-lg border border-slate-800 text-center">
                   <img
                     src={`data:image/jpeg;base64,${b64}`}
                     alt={angle}
-                    className="w-full h-24 rounded-lg object-cover border border-slate-700 mb-1.5"
+                    className="w-full h-24 rounded object-cover border border-slate-700 mb-1.5"
                   />
-                  <p className="text-[10px] text-cyan-400 font-mono uppercase font-bold">{angle}</p>
+                  <p className="text-[10px] text-slate-300 font-mono uppercase">{angle}</p>
                 </div>
               ))}
             </div>
 
-            <div className="bg-slate-950 p-4 rounded-xl border border-slate-800/80 space-y-2 text-xs font-mono">
+            <div className="bg-slate-950 p-4 rounded-lg border border-slate-800 space-y-2 text-xs font-mono">
               <div className="flex justify-between text-slate-400">
-                <span>Vector Dimension:</span>
-                <span className="text-white">128-D Float32Array</span>
+                <span>Face Embedding:</span>
+                <span className="text-white">128 values</span>
               </div>
               <div className="flex justify-between text-slate-400">
                 <span>Registered Mobile:</span>
@@ -801,17 +763,14 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* Approval & Policy Modal */}
+      {/* User Approval Modal */}
       {modalUser && (
-        <div className="fixed inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 z-[70] animate-fadeIn">
-          <div className="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-3xl w-full p-8 shadow-2xl max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-6">
-              <div className="flex items-center space-x-3">
-                <SlidersHorizontal className="w-6 h-6 text-cyan-400" />
-                <div>
-                  <h3 className="text-xl font-bold text-white">Enrollment Review & Policy Configuration</h3>
-                  <p className="text-xs text-slate-400">Verify identity before authorizing biometric access token</p>
-                </div>
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-[70]">
+          <div className="bg-slate-900 border border-slate-700 rounded-xl max-w-3xl w-full p-6 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-5">
+              <div>
+                <h3 className="text-lg font-semibold text-white">Approve User Access</h3>
+                <p className="text-xs text-slate-400">Verify details and set access schedule</p>
               </div>
               <button
                 onClick={() => setModalUser(null)}
@@ -821,86 +780,85 @@ export default function AdminDashboard() {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-6">
-              {/* User Metadata */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+              {/* User Details */}
               <div className="space-y-4">
-                <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-3">
+                <div className="p-4 bg-slate-950 rounded-lg border border-slate-800 space-y-3">
                   <div>
-                    <span className="text-slate-500 text-xs uppercase font-semibold">Candidate Name</span>
-                    <p className="font-bold text-white text-base">{modalUser.name}</p>
+                    <span className="text-slate-500 text-xs uppercase font-medium">Name</span>
+                    <p className="font-semibold text-white text-base">{modalUser.name}</p>
                   </div>
                   <div>
-                    <span className="text-slate-500 text-xs uppercase font-semibold">Contact</span>
+                    <span className="text-slate-500 text-xs uppercase font-medium">Contact</span>
                     <p className="text-sm text-slate-300 font-mono">{modalUser.mobile} • {modalUser.email || 'N/A'}</p>
                   </div>
                   <div>
-                    <span className="text-slate-500 text-xs uppercase font-semibold">Purpose of Access</span>
-                    <p className="text-sm text-cyan-400 font-medium">{modalUser.purpose || 'General Visitor'}</p>
+                    <span className="text-slate-500 text-xs uppercase font-medium">Purpose</span>
+                    <p className="text-sm text-blue-400 font-medium">{modalUser.purpose || 'General Visitor'}</p>
                   </div>
                   <div>
-                    <span className="text-slate-500 text-xs uppercase font-semibold">Address</span>
+                    <span className="text-slate-500 text-xs uppercase font-medium">Address</span>
                     <p className="text-xs text-slate-400">{modalUser.address || 'Not Provided'}</p>
                   </div>
                 </div>
               </div>
 
-              {/* Policy Settings */}
-              <div className="bg-slate-950/80 p-5 rounded-xl border border-slate-800/80 space-y-4">
-                <h4 className="font-bold text-cyan-400 text-sm flex items-center gap-1.5">
-                  <Lock className="w-4 h-4" />
-                  Define Time & Expiry Policy
+              {/* Access Schedule */}
+              <div className="bg-slate-950 p-4 rounded-lg border border-slate-800 space-y-4">
+                <h4 className="font-semibold text-slate-200 text-sm">
+                  Time &amp; Expiry Settings
                 </h4>
 
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1 font-semibold">Authorized Full Name</label>
+                  <label className="block text-xs text-slate-400 mb-1 font-medium">Display Name</label>
                   <input
                     value={modalUser.newName}
                     onChange={(e) => setModalUser({ ...modalUser, newName: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-white focus:outline-none focus:border-cyan-500"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-white focus:outline-none focus:border-blue-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1 font-semibold">Biometric Expiration</label>
+                  <label className="block text-xs text-slate-400 mb-1 font-medium">Access Expiry</label>
                   <select
                     value={modalUser.expiry}
                     onChange={(e) => setModalUser({ ...modalUser, expiry: parseInt(e.target.value) })}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-white focus:outline-none focus:border-cyan-500"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-white focus:outline-none focus:border-blue-500"
                   >
-                    <option value={0}>Permanent Resident (No Expiry)</option>
-                    <option value={60}>Visitor Pass (1 Hour)</option>
-                    <option value={1440}>Contractor Pass (24 Hours)</option>
-                    <option value={10080}>Temporary Pass (7 Days)</option>
+                    <option value={0}>Permanent (No Expiry)</option>
+                    <option value={60}>1 Hour</option>
+                    <option value={1440}>24 Hours</option>
+                    <option value={10080}>7 Days</option>
                   </select>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1 font-semibold">Allowed Start</label>
+                    <label className="block text-xs text-slate-400 mb-1 font-medium">Start Time</label>
                     <input
                       type="time"
                       value={modalUser.startTime}
                       onChange={(e) => setModalUser({ ...modalUser, startTime: e.target.value })}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-white focus:outline-none focus:border-cyan-500 font-mono"
+                      className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-white focus:outline-none focus:border-blue-500 font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-slate-400 mb-1 font-semibold">Allowed End</label>
+                    <label className="block text-xs text-slate-400 mb-1 font-medium">End Time</label>
                     <input
                       type="time"
                       value={modalUser.endTime}
                       onChange={(e) => setModalUser({ ...modalUser, endTime: e.target.value })}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-white focus:outline-none focus:border-cyan-500 font-mono"
+                      className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-white focus:outline-none focus:border-blue-500 font-mono"
                     />
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* 7-Angle Biometric Gallery */}
+            {/* Captured Angles */}
             <div className="mb-6">
-              <span className="text-xs uppercase font-semibold text-slate-400 mb-3 block">
-                Biometric Registration Angles (7 Captures)
+              <span className="text-xs uppercase font-medium text-slate-400 mb-3 block">
+                Captured Face Angles
               </span>
               <div className="flex overflow-x-auto space-x-3 pb-2 scrollbar-thin scrollbar-thumb-slate-700">
                 {Object.entries(JSON.parse(modalUser.images_json || '{}')).map(([angle, b64]) => (
@@ -908,28 +866,28 @@ export default function AdminDashboard() {
                     <img
                       src={`data:image/jpeg;base64,${b64}`}
                       alt={angle}
-                      className="w-20 h-20 rounded-xl object-cover border-2 border-slate-700 shadow-md"
+                      className="w-20 h-20 rounded-lg object-cover border border-slate-700"
                     />
-                    <p className="text-[9px] text-cyan-400 mt-1 font-mono uppercase font-bold">{angle}</p>
+                    <p className="text-[9px] text-slate-400 mt-1 font-mono uppercase">{angle}</p>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* Modal Actions */}
-            <div className="flex justify-end space-x-3 border-t border-slate-800 pt-5">
+            <div className="flex justify-end space-x-3 border-t border-slate-800 pt-4">
               <button
                 onClick={() => setModalUser(null)}
-                className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm transition-all"
+                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-sm"
               >
                 Cancel
               </button>
               <button
                 onClick={handleApprove}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-sm shadow-lg shadow-cyan-500/25 transition-all flex items-center space-x-2"
+                className="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm flex items-center space-x-2"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Authorize & Grant Access</span>
+                <span>Approve &amp; Save</span>
               </button>
             </div>
           </div>

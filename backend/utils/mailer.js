@@ -8,10 +8,7 @@ const transporter = nodemailer.createTransport({
   }
 });
 
-/**
- * Send email via Brevo HTTPS API (works on Render free tier where SMTP is blocked)
- * or fall back to Nodemailer Gmail SMTP locally when BREVO_API_KEY is not set.
- */
+// Uses Brevo HTTP API when BREVO_API_KEY is set, otherwise falls back to Gmail SMTP
 async function sendEmail({ to, subject, text, html, attachments = [] }) {
   if (!to) return;
 

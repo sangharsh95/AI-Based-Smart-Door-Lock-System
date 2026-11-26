@@ -18,7 +18,7 @@ router.delete('/clear/all', authMiddleware, async (req, res) => {
     await AccessLog.deleteMany({});
     const io = req.app.get('io');
     if (io) io.emit('logs_cleared');
-    res.json({ success: true, message: 'All logs purged' });
+    res.json({ success: true, message: 'All logs cleared' });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
