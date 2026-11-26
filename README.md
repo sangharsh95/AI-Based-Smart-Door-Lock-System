@@ -1,4 +1,4 @@
-﻿# Enterprise AI Smart Door Lock System
+﻿# AI-Based-Smart-Door-Lock-System
 
 An advanced, military-grade biometric security system built with the MERN stack and Edge AI. Designed as a comprehensive B.Tech Final Year Project, this application integrates artificial intelligence, real-time WebSockets, and IoT to provide impenetrable access control.
 
