@@ -1,15 +1,7 @@
 ﻿const express = require('express');
 const router = express.Router();
 const User = require('../models/User');
-const nodemailer = require('nodemailer');
-
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS
-  }
-});
+const { sendEmail } = require('../utils/mailer');
 const { authMiddleware } = require('./admin');
 
 // Public: Register
@@ -37,9 +29,8 @@ router.post('/register', async (req, res) => {
 
     // Send email to Admin
     const adminRecipient = process.env.ADMIN_EMAIL || process.env.EMAIL_USER;
-    if (process.env.EMAIL_USER && adminRecipient) {
-      transporter.sendMail({
-        from: `"SmartLock System" <${process.env.EMAIL_USER}>`,
+    if (adminRecipient) {
+      sendEmail({
         to: adminRecipient,
         subject: `🚨 New Registration Approval Required: ${name}`,
         html: `
@@ -47,7 +38,7 @@ router.post('/register', async (req, res) => {
             <h2 style="color: #0f172a;">🚨 Access Request</h2>
             <p>A new user has requested biometric access to the Smart Door Lock.</p>
             
-            <img src="cid:user_profile" style="width: 150px; height: 150px; border-radius: 75px; object-fit: cover; border: 3px solid #3b82f6; margin: 10px 0;" alt="User Face" />
+            <img src="data:image/jpeg;base64,${profile_image}" style="width: 150px; height: 150px; border-radius: 75px; object-fit: cover; border: 3px solid #3b82f6; margin: 10px 0;" alt="User Face" />
 
             <ul style="background: white; padding: 15px 30px; border-radius: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: left; list-style-type: none;">
               <li><b>Name:</b> ${name}</li>
@@ -63,14 +54,11 @@ router.post('/register', async (req, res) => {
             <p style="margin-top: 30px; font-size: 12px; color: #64748b;">(Note: Approving via email grants permanent 24/7 access. To set strict time schedules, please log in to the Admin Dashboard instead.)</p>
           </div>
         `,
-        attachments: [
-          {
-            filename: 'profile.jpg',
-            content: profile_image,
-            encoding: 'base64',
-            cid: 'user_profile' // references the img src in the HTML
-          }
-        ]
+        attachments: profile_image ? [{
+          filename: 'profile.jpg',
+          content: profile_image,
+          encoding: 'base64'
+        }] : []
       }).catch(err => console.error("Admin Email failed:", err));
     }
 

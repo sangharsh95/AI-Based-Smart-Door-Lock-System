@@ -5,16 +5,8 @@ const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const AccessLog = require('../models/AccessLog');
 const { findBestMatch } = require('../utils/faceMath');
-const nodemailer = require('nodemailer');
+const { sendEmail } = require('../utils/mailer');
 const mqtt = require('mqtt');
-
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS
-  }
-});
 
 const mqttClient = mqtt.connect('mqtt://broker.emqx.io:1883');
 mqttClient.on('connect', () => console.log('MQTT Connected'));
@@ -22,27 +14,26 @@ mqttClient.on('connect', () => console.log('MQTT Connected'));
 // Helper: send threat alert email to admin (with optional webcam JPEG snapshot)
 function sendAdminThreatEmail(subject, body, snapshotDataUrl = null) {
   const recipient = process.env.ADMIN_EMAIL || process.env.EMAIL_USER;
-  if (!process.env.EMAIL_USER || !recipient) return;
+  if (!recipient) return;
 
-  const mailOptions = {
-    from: `"SmartLock Security" <${process.env.EMAIL_USER}>`,
-    to: recipient,
-    subject: `🚨 SmartLock THREAT ALERT: ${subject}`,
-    text: `SmartLock Enterprise — Automated Security Alert\n\n${body}\n\nTimestamp: ${new Date().toLocaleString()}\nSystem: SmartLock Enterprise Edge-AI\n\nPlease check the Admin Dashboard immediately.`
-  };
-
+  const attachments = [];
   if (typeof snapshotDataUrl === 'string' && snapshotDataUrl.startsWith('data:image/')) {
     const base64Data = snapshotDataUrl.split(',')[1];
     if (base64Data) {
-      mailOptions.attachments = [{
+      attachments.push({
         filename: `threat_snapshot_${Date.now()}.jpg`,
         content: Buffer.from(base64Data, 'base64'),
         contentType: 'image/jpeg'
-      }];
+      });
     }
   }
 
-  transporter.sendMail(mailOptions).catch(err => console.error('Admin threat email failed:', err));
+  sendEmail({
+    to: recipient,
+    subject: `🚨 SmartLock THREAT ALERT: ${subject}`,
+    text: `SmartLock Enterprise — Automated Security Alert\n\n${body}\n\nTimestamp: ${new Date().toLocaleString()}\nSystem: SmartLock Enterprise Edge-AI\n\nPlease check the Admin Dashboard immediately.`,
+    attachments
+  }).catch(err => console.error('Admin threat email failed:', err));
 }
 
 function sanitizeSnapshot(snapshot, fallbackTag) {
@@ -121,9 +112,8 @@ router.post('/init-otp', async (req, res) => {
     console.log(`OTP CODE (dev terminal only): ${otp}`);
     console.log('======================================\n');
 
-    if (process.env.EMAIL_USER && user.email) {
-      transporter.sendMail({
-        from: `"SmartLock System" <${process.env.EMAIL_USER}>`,
+    if (user.email) {
+      sendEmail({
         to: user.email,
         subject: `Your 2FA Unlock Code: ${otp}`,
         text: `Hello ${user.name},\n\nYour Two-Factor Authentication code is: ${otp}\nThis code will expire in 5 minutes.\n\nIf you did not request this, contact the administrator immediately.`
